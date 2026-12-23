@@ -46,6 +46,17 @@ def test_create_event():
     assert json["points"] == TEST_EVENT_CFG["points"]
 
 
+def test_create_event_without_badge_config(caplog):
+    event = {"user_id": "no-badge-config", "event_type": "not_configured"}
+    response = client.post(
+        "/events", auth=(ADMIN_USERNAME, ADMIN_PASSWORD), json=event
+    )
+    assert response.status_code == 200
+    assert response.json()["points"] == 0
+    assert "not_configured" in caplog.text
+    assert client.get("/badges", params={"user_id": event["user_id"]}).json() == []
+
+
 def test_create_event_unauthorized():
     response = client.post("/events", json=TEST_EVENT)
     assert response.status_code == 401
