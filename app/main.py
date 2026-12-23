@@ -9,6 +9,7 @@ from starlette_exporter import PrometheusMiddleware, handle_metrics
 from . import crud, models, schemas, constants
 from .database import SessionLocal, engine
 
+import logging
 import os
 import secrets
 
@@ -93,24 +94,23 @@ def get_events_count(
 # BADGES #
 # --------#
 def compute_user_badges(event: schemas.EventCreate, db: Session = Depends(get_db)):
+    event_config = constants.EVENT_TYPES.get(event.event_type)
+    if not event_config:
+        logging.getLogger(__name__).warning(
+            "Event type %s is not configured in constants.EVENT_TYPES.", event.event_type
+        )
+        return
     query = db.query(models.Event).filter(models.Event.event_type == event.event_type)
     if event.user_id:
         query = query.filter(models.Event.user_id == event.user_id)
     elif event.device_id:
         query = query.filter(models.Event.device_id == event.device_id)
     count = query.count()
-    event_config = constants.EVENT_TYPES.get(event.event_type)
-    if not event_config:
-        app.logger.warning(
-            f"Event type {event.event_type} is not configured in "
-            f"constants.EVENT_TYPES."
-        )
-        return
     if count == 1:
-        badge_name = constants.EVENT_TYPES[event.event_type]["init_badge"]
+        badge_name = event_config["init_badge"]
         level = 0
     elif count >= 10:
-        badge_name = constants.EVENT_TYPES[event.event_type]["badge"]
+        badge_name = event_config["badge"]
         level = int(count / 10)
     else:
         return
