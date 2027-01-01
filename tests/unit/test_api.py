@@ -46,6 +46,17 @@ def test_create_event():
     assert json["points"] == TEST_EVENT_CFG["points"]
 
 
+def test_create_event_keeps_barcode_text():
+    for barcode in ("0012345", "org-demo:0012345"):
+        response = client.post(
+            "/events",
+            auth=(ADMIN_USERNAME, ADMIN_PASSWORD),
+            json={**TEST_EVENT, "barcode": barcode},
+        )
+        assert response.status_code == 200
+        assert response.json()["barcode"] == barcode
+
+
 def test_create_event_unauthorized():
     response = client.post("/events", json=TEST_EVENT)
     assert response.status_code == 401
