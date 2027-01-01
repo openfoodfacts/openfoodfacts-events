@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 from starlette_exporter import PrometheusMiddleware, handle_metrics
 
 from . import crud, models, schemas, constants
-from .database import SessionLocal, engine
+from .database import SessionLocal, engine, ensure_barcode_is_text
 
 import os
 import secrets
 
 models.Base.metadata.create_all(bind=engine)
+ensure_barcode_is_text(engine)
 
 app = FastAPI()
 app.add_middleware(PrometheusMiddleware)
